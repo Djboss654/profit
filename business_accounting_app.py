@@ -175,6 +175,37 @@ def render_card(title: str, value: str, subtitle: str = ""):
     )
 
 
+def set_save_popup(title: str, message: str):
+    """Store a popup notification in session state so it displays right after st.rerun()."""
+    st.session_state["pending_popup"] = {"title": title, "message": message}
+
+
+def render_pending_popup():
+    """Display a popup modal and toast notification if a save/delete just completed."""
+    popup = st.session_state.pop("pending_popup", None)
+    if not popup:
+        return
+
+    title = popup.get("title", "✅ Saved!")
+    message = popup.get("message", "Entry saved successfully.")
+
+    try:
+        st.toast(title, icon="✅")
+    except Exception:
+        pass
+
+    if hasattr(st, "dialog"):
+        @st.dialog(title)
+        def _show_saved_dialog():
+            st.success(message)
+            if st.button("OK", type="primary", use_container_width=True):
+                st.rerun()
+
+        _show_saved_dialog()
+    else:
+        st.success(f"**{title}** — {message}")
+
+
 # ============================================================================
 # 3. GITHUB & LOCAL STORAGE LAYER
 # ============================================================================
@@ -415,6 +446,7 @@ with st.sidebar:
 
 pdata = st.session_state["data"][active_partnership]
 summary = calculate_summary(pdata)
+render_pending_popup()
 
 
 # ============================================================================
@@ -520,6 +552,9 @@ if page == "📊 Summary (Hisab)":
 # 8. PAGE 2: DAILY ORDER & NUMBER ENTRY
 # ============================================================================
 elif page == "📅 1. Daily Order & Number Entry":
+    if st.session_state.pop("reset_daily_form", False):
+        st.session_state["w_notes"] = ""
+
     st.header(f"📅 Daily Order & Number Entry — {active_partnership}")
     st.write(
         f"Enter each date's **Order Price** (paid by **{partner_name}**) and "
@@ -573,9 +608,16 @@ elif page == "📅 1. Daily Order & Number Entry":
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         }
         pdata["daily_work"].append(entry)
-        ok, msg = save_data(st.session_state["data"])
+        with st.spinner("Saving daily entry..."):
+            ok, msg = save_data(st.session_state["data"])
         if ok:
-            st.success(f"✅ Saved {w_orders} orders for {w_date}. {msg}")
+            set_save_popup(
+                "✅ Daily Entry Saved!",
+                f"Saved **{w_orders} orders** for **{w_date}**.\n\n"
+                f"- {partner_name} Paid: **{format_inr(partner_total)}**\n"
+                f"- Sandeep Paid: **{format_inr(sandeep_total)}**\n\n{msg}",
+            )
+            st.session_state["reset_daily_form"] = True
             st.rerun()
         else:
             st.error(msg)
@@ -609,6 +651,10 @@ elif page == "📅 1. Daily Order & Number Entry":
 # 9. PAGE 3: ADD SETTLEMENT (ALWAYS RECEIVED IN PARTNER'S BANK)
 # ============================================================================
 elif page == "🏦 2. Add Settlement":
+    if st.session_state.pop("reset_settlement_form", False):
+        st.session_state["s_amount"] = 0.0
+        st.session_state["s_notes"] = ""
+
     st.header(f"🏦 Add Settlement — {active_partnership}")
     st.caption(
         f"Settlement money is received in **{partner_name}'s bank**. "
@@ -774,12 +820,16 @@ elif page == "🏦 2. Add Settlement":
                 "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
             }
             pdata["settlements"].append(entry)
-            ok, msg = save_data(st.session_state["data"])
+            with st.spinner("Saving settlement..."):
+                ok, msg = save_data(st.session_state["data"])
             if ok:
-                st.success(
-                    f"✅ Saved settlement of {format_inr(s_amount)}! "
-                    f"Sandeep takes {format_inr(sandeep_total_share)} from {partner_name}. {msg}"
+                set_save_popup(
+                    "✅ Settlement Saved!",
+                    f"Saved settlement of **{format_inr(s_amount)}** ({s_orders} orders).\n\n"
+                    f"- **Take from {partner_name} (Sandeep's Share):** {format_inr(sandeep_total_share)}\n"
+                    f"- **{partner_name}'s Share (Keeps in Bank):** {format_inr(partner_total_share)}\n\n{msg}",
                 )
+                st.session_state["reset_settlement_form"] = True
                 st.rerun()
             else:
                 st.error(msg)
@@ -834,9 +884,13 @@ elif page == "💵 3. Payment Received":
                     "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
                 }
                 pdata["received_from_partner"].append(entry)
-                ok, msg = save_data(st.session_state["data"])
+                with st.spinner("Saving payment received..."):
+                    ok, msg = save_data(st.session_state["data"])
                 if ok:
-                    st.success(f"✅ Recorded {format_inr(r_amount)} received from {partner_name}. {msg}")
+                    set_save_popup(
+                        "✅ Payment Recorded!",
+                        f"Recorded **{format_inr(r_amount)}** received from **{partner_name}**.\n\n{msg}",
+                    )
                     st.rerun()
                 else:
                     st.error(msg)
@@ -883,9 +937,10 @@ elif page == "📜 History & Delete":
         if st.button("🗑️ Delete Selected Record", key=f"del_btn_{section_key}", disabled=not confirm):
             target_id = options[selected]
             pdata[section_key] = [x for x in items if x.get("id") != target_id]
-            ok, msg = save_data(st.session_state["data"])
+            with st.spinner("Deleting record..."):
+                ok, msg = save_data(st.session_state["data"])
             if ok:
-                st.success(f"Deleted record {target_id}. {msg}")
+                set_save_popup("🗑️ Record Deleted", f"Deleted record **{target_id}**.\n\n{msg}")
                 st.rerun()
             else:
                 st.error(msg)
