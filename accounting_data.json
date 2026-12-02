@@ -15,19 +15,6 @@
     ],
     "settlements": [
       {
-        "id": "7ddf9fa6",
-        "date": "2026-11-23",
-        "orders_settled": 89,
-        "amount": 17730.0,
-        "received_by": "Harshal",
-        "expense_paid_to_sandeep": 890.0,
-        "investment_paid_to_partner": 8989.0,
-        "profit_pool": 7851.0,
-        "profit_each": 3925.5,
-        "notes": "",
-        "created_at": "2026-11-25 09:07"
-      },
-      {
         "id": "395cf97b",
         "date": "2026-11-26",
         "work_id": "3443e89b",
