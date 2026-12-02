@@ -44,6 +44,24 @@
         "sandeep_total_share": 4815.5,
         "notes": "",
         "created_at": "2026-11-26 04:12"
+      },
+      {
+        "id": "e6905e1e",
+        "date": "2026-11-26",
+        "work_id": "",
+        "work_date": "Custom / Unknown",
+        "orders_settled": 20,
+        "settlement_amount": 3972.0,
+        "order_price": 124.0,
+        "number_rate": 15.0,
+        "partner_invested": 2480.0,
+        "sandeep_invested": 300.0,
+        "net_profit": 1192.0,
+        "profit_each": 596.0,
+        "partner_total_share": 3076.0,
+        "sandeep_total_share": 896.0,
+        "notes": "",
+        "created_at": "2026-12-02 14:19"
       }
     ],
     "received_from_partner": []
